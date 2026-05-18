@@ -8,13 +8,10 @@
 # Live session cookie -- sensitive, rotates often
 ebird_cookie.txt
 
-# Scraping scripts and caches
+# Scraping scripts and caches (cookie-auth scraping; the API-based fetch_* and
+# enrich_observations scripts are kept under version control)
 scrape_checklists.py
 parse_har.py
-fetch_grhowl.py
-fetch_grhowl_county.py
-fetch_grhowl_complete.py
-enrich_observations.py
 scraped_cache/
 scraped_cache_old/
 
@@ -32,9 +29,6 @@ grhowl_full.csv
 
 # Source images cache (re-downloadable from Cornell CDN)
 img/
-
-# Local helpers
-build_contact_sheet.py
 
 # API reference dump
 eBird_API_2.0.mhtml
