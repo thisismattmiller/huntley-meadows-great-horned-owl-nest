@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Great Horned Owl - Selected Images (Contact Sheet Demo)</title>
+<style>
+  :root {
+    --bg: #1a1a1a;
+    --panel: #242424;
+    --border: #333;
+    --text: #e8e8e8;
+    --muted: #888;
+    --accent: #ffaa00;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 1rem;
+  }
+  h1 { font-size: 1.1rem; margin: 0 0 .5rem; }
+  .stats { color: var(--muted); font-size: .85rem; margin-bottom: 1rem; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 150px);
+    gap: .6rem;
+    margin-top: 1rem;
+  }
+  .cell {
+    width: 150px;
+    height: 100px;
+    background-image: url('contact_sheet.jpg');
+    cursor: pointer;
+    border-radius: 3px;
+    position: relative;
+    transition: transform .1s;
+  }
+  .cell:hover {
+    transform: scale(1.05);
+    z-index: 2;
+    outline: 2px solid var(--accent);
+  }
+  .cell .label {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(transparent, rgba(0,0,0,.85));
+    color: #fff;
+    padding: 14px 4px 3px;
+    font-size: 10px;
+    line-height: 1.2;
+    opacity: 0;
+    transition: opacity .15s;
+    pointer-events: none;
+  }
+  .cell:hover .label { opacity: 1; }
+
+  /* Modal for full details on click */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 1rem;
+  }
+  .modal.open { display: flex; }
+  .modal-content {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1.5rem;
+    max-width: 520px;
+    width: 100%;
+  }
+  .modal h2 { margin: 0 0 .75rem; font-size: 1rem; }
+  .modal .preview {
+    width: 100%;
+    aspect-ratio: 3/2;
+    background-image: url('contact_sheet.jpg');
+    background-size: 1500px 1600px;
+    margin-bottom: .75rem;
+    border-radius: 4px;
+    /* Scale 150x100 cell up to ~400x267 */
+    background-size: var(--bg-w) var(--bg-h);
+  }
+  .modal .row { display: flex; gap: .5rem; padding: .25rem 0; font-size: .85rem; }
+  .modal .row .k { color: var(--muted); min-width: 100px; }
+  .modal .row .v { color: var(--text); flex: 1; word-break: break-word; }
+  .modal a { color: var(--accent); text-decoration: none; }
+  .modal a:hover { text-decoration: underline; }
+  .modal-close {
+    background: var(--border);
+    border: none;
+    color: var(--text);
+    padding: .4rem .8rem;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-top: 1rem;
+  }
+</style>
+</head>
+<body>
+
+<h1>Great Horned Owl - Selected Images</h1>
+<div class="stats" id="stats">loading...</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="modal" id="modal" onclick="closeModal(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <h2 id="m-title"></h2>
+    <div class="preview" id="m-preview"></div>
+    <div class="row"><span class="k">Date</span><span class="v" id="m-date"></span></div>
+    <div class="row"><span class="k">Photographer</span><span class="v" id="m-observer"></span></div>
+    <div class="row"><span class="k">Location</span><span class="v" id="m-loc"></span></div>
+    <div class="row"><span class="k">Owls reported</span><span class="v" id="m-count"></span></div>
+    <div class="row"><span class="k">Breeding</span><span class="v" id="m-breeding"></span></div>
+    <div class="row"><span class="k">Comments</span><span class="v" id="m-comments"></span></div>
+    <div class="row"><span class="k">Macaulay ID</span><span class="v"><a id="m-ml" target="_blank"></a></span></div>
+    <div class="row"><span class="k">Checklist</span><span class="v"><a id="m-cl" target="_blank">view on eBird</a></span></div>
+    <button class="modal-close" onclick="closeModal()">Close</button>
+  </div>
+</div>
+
+<script>
+let MANIFEST = null;
+
+fetch("contact_sheet.json")
+  .then(r => r.json())
+  .then(m => {
+    MANIFEST = m;
+    document.getElementById("stats").textContent =
+      `${m.count} images | sheet ${m.cols * m.cellWidth}×${m.rows * m.cellHeight}px`;
+    render();
+  });
+
+function render() {
+  const grid = document.getElementById("grid");
+  grid.innerHTML = MANIFEST.cells.map(c => `
+    <div class="cell"
+         style="background-position: -${c.x}px -${c.y}px"
+         onclick="openModal(${c.index})"
+         title="${escapeAttr(c.observer)} - ${c.obsDt}">
+      <div class="label">${c.obsDt} - ${escapeHtml(c.observer)}</div>
+    </div>
+  `).join("");
+}
+
+function escapeAttr(s) { return (s||"").replace(/"/g, "&quot;"); }
+function escapeHtml(s) {
+  return (s||"").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+}
+
+function openModal(idx) {
+  const c = MANIFEST.cells[idx];
+  document.getElementById("m-title").textContent =
+    `Great Horned Owl - ${c.obsDt}`;
+  // Preview cell scaled up: show only this cell from sheet
+  const scale = 3;
+  const pw = MANIFEST.cellWidth * scale;
+  const ph = MANIFEST.cellHeight * scale;
+  const prev = document.getElementById("m-preview");
+  prev.style.width = pw + "px";
+  prev.style.height = ph + "px";
+  prev.style.backgroundSize = (MANIFEST.cols * MANIFEST.cellWidth * scale) + "px " +
+                              (MANIFEST.rows * MANIFEST.cellHeight * scale) + "px";
+  prev.style.backgroundPosition = `-${c.x * scale}px -${c.y * scale}px`;
+
+  document.getElementById("m-date").textContent = c.obsDt;
+  document.getElementById("m-observer").textContent = c.observer;
+  document.getElementById("m-loc").textContent = c.locName || "";
+  document.getElementById("m-count").textContent = c.howMany || "";
+  document.getElementById("m-breeding").textContent = c.breedingCode || "-";
+  document.getElementById("m-comments").textContent = c.comments || "-";
+  const ml = document.getElementById("m-ml");
+  ml.href = c.macaulayPage;
+  ml.textContent = "ML " + c.assetId;
+  document.getElementById("m-cl").href = c.checklistUrl;
+  document.getElementById("modal").classList.add("open");
+}
+
+function closeModal(ev) {
+  if (ev && ev.target.id !== "modal") return;
+  document.getElementById("modal").classList.remove("open");
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeModal();
+});
+</script>
+
+</body>
+</html>
